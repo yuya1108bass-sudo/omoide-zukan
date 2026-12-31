@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rolling Cam</title>
-<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./camera-180.png"><link rel="icon" href="./camera-192.png">
 <meta name="theme-color" content="#050606"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Rolling Cam">
 <meta name="claude:search" content="Rolling Cam is a rangefinder-style camera app in the browser, in Japanese. A person frames with bright lines, sets exposure on a scale, picks one of eight film-like looks, and takes and saves photos. Black screen with a turquoise accent. Also has zoom, timer, grid, histogram, focus peaking, zebra and simulated blur, and can develop an existing photo.">
@@ -86,7 +86,7 @@ button:disabled{opacity:.45;cursor:default}.on{border-color:var(--ac);color:var(
 <p class="n">露出・ルック・ぼかしは、画像をその場で処理して作っています。ぼかしは画面をタップした場所を中心にした疑似的なものです。焦点距離は、広角側を約26mmと仮定した目安です。</p></section>
 <section class="ov" id="gl" hidden aria-label="撮った写真"><header><button id="gc">戻る</button><div class="row"><button id="gd">削除</button><button id="gs" class="pri">保存</button></div></header>
 <img id="big" alt="撮った写真"><div id="em">まだ写真がありません。<br>シャッターを押すと、ここに並びます。</div><p id="info"></p><div id="rl"></div></section>
-<section id="ins" hidden aria-label="アプリとして追加する"><img src="./icon-180.png" alt=""><h1>Rolling Cam</h1><p>ホーム画面に追加すると、アプリとして開きます。</p>
+<section id="ins" hidden aria-label="アプリとして追加する"><img src="./camera-180.png" alt=""><h1>Rolling Cam</h1><p>ホーム画面に追加すると、アプリとして開きます。</p>
 <ol id="steps"><li>Safariの共有ボタン（四角から上向きの矢印）を押す</li><li>「ホーム画面に追加」を選ぶ</li><li>「追加」を押す</li><li>ホーム画面のアイコンから開く</li></ol><button id="add" class="pri" hidden>アプリを追加</button><button id="skip">追加せずに試す</button></section>
 <script>{
 const $=i=>document.getElementById(i), cl=(x,a,b)=>Math.min(b,Math.max(a,x));
