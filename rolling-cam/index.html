@@ -167,7 +167,7 @@ const DEMO=demo();
 const cv=$('v'),gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:false});
 let U={},tex=[];
 const UN='mir asp ev tmp tin con sat vib fad vig grn blr hil shd cla shp nr hal pk zb fc sd shot rot raw';
-const FS=`precision highp float;varying vec2 q;uniform sampler2D T,B;uniform vec2 F,C,Q,X;uniform float ${UN.split(' ').join(',')};uniform vec3 lo,hi;
+const FS=`precision highp float;varying vec2 q;uniform sampler2D T,B;uniform vec2 F,C,Q,X;uniform vec4 O;uniform float ${UN.split(' ').join(',')};uniform vec3 lo,hi;
 float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -175,7 +175,7 @@ vec2 m(vec2 c){return .5+c*C*vec2(mir,1.);}
 vec2 r(vec2 c){vec2 u=m(c);if(rot>2.5)u=vec2(1.-u.y,u.x);else if(rot>1.5)u=1.-u;else if(rot>.5)u=vec2(u.y,1.-u.x);return u;}
 vec3 g(vec2 c){return texture2D(T,r(c)).rgb;}
 float wide(vec2 c){vec2 u=r(c);float s=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float w=(x==0?2.:1.)*(y==0?2.:1.);s+=w*L(texture2D(B,u+vec2(float(x),float(y))/64.).rgb);}return s/16.;}
-void main(){vec2 c=(q-.5)/F,u=m(c);if(u.x<0.||u.x>1.||u.y<0.||u.y>1.){gl_FragColor=vec4(.02,.024,.024,1);return;}
+void main(){vec2 c=(O.xy+q*O.zw-.5)/F,u=m(c);if(u.x<0.||u.x>1.||u.y<0.||u.y>1.){gl_FragColor=vec4(.02,.024,.024,1);return;}
 vec3 o=g(c);float dim=shot<.5&&max(abs(c.x),abs(c.y))>.5?.38:1.;
 if(raw>.5){gl_FragColor=vec4(o*dim,1);return;}
 vec2 av=vec2(1.,asp);float far=blr>0.?smoothstep(.16,.62,length((c-Q)*vec2(asp,1.)/max(1.,asp)*1.3)):0.;
@@ -201,7 +201,7 @@ if(zb>.5&&z>.96&&fract((gl_FragCoord.x+gl_FragCoord.y)/14.)<.5)x=vec3(.1);}
 else x+=(h(gl_FragCoord.xy)-.5)/255.;
 gl_FragColor=vec4(clamp(x,0.,1.)*dim,1);}`;
 function boot(){if(!gl)return false;const cs=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
- const p=gl.createProgram();gl.attachShader(p,cs(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 q;void main(){q=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}'));gl.attachShader(p,cs(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);gl.useProgram(p);
+ const p=gl.createProgram();gl.attachShader(p,cs(gl.VERTEX_SHADER,'attribute vec2 a;uniform float flip;varying vec2 q;void main(){q=vec2(a.x*.5+.5,.5-a.y*.5*flip);gl_Position=vec4(a,0,1);}'));gl.attachShader(p,cs(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);gl.useProgram(p);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  tex=[0,1].map(i=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t});
  const cache={};U=new Proxy({},{get:(o,k)=>k in cache?cache[k]:cache[k]=gl.getUniformLocation(p,k)});gl.uniform1i(U.T,0);gl.uniform1i(U.B,1);return true}
@@ -214,13 +214,14 @@ const sm=mk(64,64),sx=sm.getContext('2d',{willReadFrequently:true}),half=mk(256,
 let up=0,raw=false,nf=true;
 function load(){gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
  if(fresh||up++%4===0){hx2.drawImage(src,0,0,256,256);sx.imageSmoothingQuality='high';sx.drawImage(half,0,0,64,64);gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,sm)}fresh=false}
-function paint(W,H,F,shot){const k=LOOKS[S.look],G=geo(),z=S.str/100;gl.viewport(0,0,W,H);if(fresh||(kind==='video'&&nf)){load();nf=false}
+let froz=false;
+function paint(W,H,F,shot,o={}){const k=LOOKS[S.look],G=o.G||geo(),z=S.str/100;gl.viewport(0,0,W,H);if(!froz&&(fresh||(kind==='video'&&nf))){load();nf=false}
  const f=(n,v)=>gl.uniform1f(U[n],v),p=n=>S[n]/100,v3=a=>a.map(x=>x*z);
- gl.uniform2f(U.F,...F);gl.uniform2f(U.C,G.cw,G.ch);gl.uniform2f(U.Q,...fp);gl.uniform2f(U.X,1/(G.cw*vw()),1/(G.ch*vh()));
+ gl.uniform2f(U.F,...F);gl.uniform4f(U.O,...(o.O||[0,0,1,1]));f('flip',o.O?-1:1);gl.uniform2f(U.C,G.cw,G.ch);gl.uniform2f(U.Q,...fp);gl.uniform2f(U.X,1/(G.cw*vw()),1/(G.ch*vh()));
  f('mir',front&&kind==='video'?-1:1);f('rot',rt());f('asp',G.a);f('ev',S.ev);f('tmp',k[1]*z+p('tmp')*.7);f('tin',k[2]*z-p('tin')*.3);f('con',k[3]*z+p('con')*.6);
  f('sat',(1+(k[4]-1)*z)*(1+p('sat')));f('vib',p('vib'));f('fad',k[5]*z);gl.uniform3f(U.lo,...v3(k[6]));gl.uniform3f(U.hi,...v3(k[7]));
  f('vig',Math.min(1,k[8]*z+p('vig')*.9));f('grn',Math.min(1,k[9]*z+p('grn')));for(const n of['blr','hil','shd','cla','shp','nr','hal'])f(n,p(n));
- f('pk',S.peak);f('zb',S.zeb);f('fc',S.fc);f('sd',kind==='video'||shot?Math.random()*300:7);f('shot',shot?1:0);f('raw',raw&&!shot?1:0);gl.drawArrays(gl.TRIANGLES,0,3)}
+ f('pk',S.peak);f('zb',S.zeb);f('fc',S.fc);f('sd',o.sd??(kind==='video'?Math.random()*300:7));f('shot',shot?1:0);f('raw',o.raw||(raw&&!shot)?1:0);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 /* 測定とアドバイス */
 const hc=mk(96,64),hx=hc.getContext('2d',{willReadFrequently:true});let roll=null,tip='',tipT=0;
@@ -245,8 +246,11 @@ function lay(){const e=$('stage'),W=e.clientWidth,H=e.clientHeight,G=geo(),m=.92
  $('gr').firstElementChild.setAttribute('d',GP[S.grid]||'');$('fp').hidden=!S.blr&&!S.tap;$('fp').style.left=(fp[0]+.5)*100+'%';$('fp').style.top=(fp[1]+.5)*100+'%';$('hi').hidden=!S.scope||kind==='photo';$('lv').hidden=!S.lvl||roll===null||kind!=='video'}
 const ro=new ResizeObserver(()=>dirty=true);ro.observe($('stage'));
 
-const plan=()=>S.mode===1?'stack':S.mode===2?'one':mean<.2?'stack':icOK&&!S.rot&&kind==='video'?'photo':'one';
-function say(){const G=geo(),mp=Math.min(G.cw*vw()*G.ch*vh(),16.7e6)/1e6;
+/* 端末の限界に合わせて書き出しの大きさを下げる段階 */
+const CAP=[12.6e6,8e6,5e6,3e6,1.6e6];let cap=0;try{cap=cl(+localStorage.getItem('rc-cap')||0,0,4);if(localStorage.getItem('rc-risk')){cap=Math.min(4,cap+1);localStorage.setItem('rc-cap',cap);localStorage.removeItem('rc-risk')}}catch(e){}
+const memo=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const plan=()=>S.mode===1?'stack':S.mode===2?'one':mean<.2?'stack':icOK&&!S.rot&&kind==='video'&&sw*sh<6e6?'photo':'one';
+function say(){const G=geo(),mp=Math.min(G.cw*vw()*G.ch*vh(),CAP[plan()==='stack'&&kind==='video'?Math.max(cap,1):cap])/1e6;
  $('st').textContent=kind==='demo'?'見本の景色':kind==='photo'?`仕上げ中　${mp.toFixed(1)}MP`:`${mp.toFixed(1)}MP　${{photo:'写真撮影',stack:'8枚合成',one:'1枚'}[plan()]}`;
  $('go').hidden=kind!=='demo';$('bk').hidden=kind!=='photo';$('sh').textContent=kind==='photo'?'書出':''}
 setInterval(()=>{if(kind==='video'&&!busy)say()},900);
@@ -284,34 +288,41 @@ async function photo(){const ic=new ImageCapture(track),b=await Promise.race([ic
 function gray(x,X,Y,w,h,s){const d=x.getImageData(X,Y,w,h).data,W=w/s|0,H=h/s|0,o=new Float32Array(W*H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=(j*s*w+i*s)*4;o[j*W+i]=d[p]*.299+d[p+1]*.587+d[p+2]*.114}return{o,W,H}}
 function shift(A,B,R,x0=0,y0=0,st=2){let best=1e18,bx=x0,by=y0;const m=R+Math.max(Math.abs(x0),Math.abs(y0))+1;if(m*2+8>Math.min(A.W,A.H))return[x0,y0];
  for(let dy=y0-R;dy<=y0+R;dy++)for(let dx=x0-R;dx<=x0+R;dx++){let s=0;for(let y=m;y<A.H-m;y+=st)for(let x=m;x<A.W-m;x+=st){const d=A.o[y*A.W+x]-B.o[(y+dy)*A.W+x+dx];s+=d*d}if(s<best){best=s;bx=dx;by=dy}}return[bx,by]}
-async function stack(n){const w=sw,h=sh,N=w*h,c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true}),t=mk(320,Math.round(320*h/w)),tx=t.getContext('2d',{willReadFrequently:true}),f=w/320;
- let sum,cnt,ref,rs,rf;const pw=Math.min(512,w&~1),ph=Math.min(512,h&~1),X=(w-pw)>>1,Y=(h-ph)>>1;
+async function stack(n){const q=Math.min(1,Math.sqrt(CAP[Math.max(cap,1)]/(sw*sh))),w=Math.round(sw*q),h=Math.round(sh*q),N=w*h,c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true}),t=mk(320,Math.round(320*h/w)),tx=t.getContext('2d',{willReadFrequently:true}),f=w/320,BH=192;if(!x)throw Error('canvas');x.imageSmoothingQuality='high';
+ let ref=new Uint8ClampedArray(N*4),sum=new Uint16Array(N*3),cnt=new Uint8Array(N).fill(1),rs,rf;const pw=Math.min(512,w&~1),ph=Math.min(512,h&~1),X=(w-pw)>>1,Y=(h-ph)>>1;
  for(let k=0;k<n;k++){$('cd').textContent=`そのまま動かさないで\n${k+1} / ${n}`;
   await new Promise(r=>{const z=setTimeout(r,120);vid.requestVideoFrameCallback?.(()=>{clearTimeout(z);r()})});await wait(0);
-  x.drawImage(vid,0,0,w,h);tx.drawImage(c,0,0,t.width,t.height);const s=gray(tx,0,0,t.width,t.height,1),fine=gray(x,X,Y,pw,ph,2),d=x.getImageData(0,0,w,h).data;
-  if(!k){ref=d;rs=s;rf=fine;sum=new Uint16Array(N*3);cnt=new Uint8Array(N).fill(1);for(let i=0,p=0,q=0;i<N;i++,p+=4,q+=3){sum[q]=d[p];sum[q+1]=d[p+1];sum[q+2]=d[p+2]}continue}
-  const a=shift(rs,s,10),b=shift(rf,fine,Math.ceil(f/2)+1,Math.round(a[0]*f/2),Math.round(a[1]*f/2),4),dx=b[0]*2,dy=b[1]*2;
-  const y0=Math.max(0,-dy),y1=Math.min(h,h-dy),x0=Math.max(0,-dx),x1=Math.min(w,w-dx);
-  for(let y=y0;y<y1;y++){let i=y*w+x0,p=i*4,q=i*3,o=((y+dy)*w+x0+dx)*4;for(let u=x0;u<x1;u++,i++,p+=4,q+=3,o+=4){const r=d[o],g=d[o+1],b=d[o+2];if(Math.abs(r-ref[p])+Math.abs(g-ref[p+1])+Math.abs(b-ref[p+2])<66){sum[q]+=r;sum[q+1]+=g;sum[q+2]+=b;cnt[i]++}}}}
+  x.drawImage(vid,0,0,w,h);tx.drawImage(c,0,0,t.width,t.height);const s=gray(tx,0,0,t.width,t.height,1),fine=gray(x,X,Y,pw,ph,2);
+  if(!k){rs=s;rf=fine;let m=0;for(let y=0;y<h;y+=BH)ref.set(x.getImageData(0,y,w,Math.min(BH,h-y)).data,y*w*4);for(let i=0,p=0,q=0;i<N;i++,p+=4,q+=3){sum[q]=ref[p];sum[q+1]=ref[p+1];sum[q+2]=ref[p+2];if(!(i&1023))m+=ref[p]+ref[p+1]+ref[p+2]}if(!m)throw Error('black');continue}
+  const a=shift(rs,s,10),b=shift(rf,fine,Math.ceil(f/2)+1,Math.round(a[0]*f/2),Math.round(a[1]*f/2),4),dx=b[0]*2,dy=b[1]*2,x0=Math.max(0,-dx),x1=Math.min(w,w-dx);
+  for(let sy=0;sy<h;sy+=BH){const bh=Math.min(BH,h-sy),d=x.getImageData(0,sy,w,bh).data;for(let j=0;j<bh;j++){const y=sy+j-dy;if(y<0||y>=h)continue;let i=y*w+x0,p=i*4,q=i*3,o=(j*w+x0+dx)*4;for(let u=x0;u<x1;u++,i++,p+=4,q+=3,o+=4){const r=d[o],g=d[o+1],b=d[o+2];if(Math.abs(r-ref[p])+Math.abs(g-ref[p+1])+Math.abs(b-ref[p+2])<66){sum[q]+=r;sum[q+1]+=g;sum[q+2]+=b;cnt[i]++}}}}}
  for(let i=0,p=0,q=0;i<N;i++,p+=4,q+=3){const k=cnt[i],r=Math.random()-.5;ref[p]=sum[q]/k+r;ref[p+1]=sum[q+1]/k+r;ref[p+2]=sum[q+2]/k+r}
- x.putImageData(new ImageData(ref,w,h),0,0);if(!S.rot&&!front)return c;const o=upright(c,w,h);free(c);return o}
+ sum=cnt=null;x.putImageData(new ImageData(ref,w,h),0,0);ref=null;free(t);if(!S.rot&&!front)return c;const o=upright(c,w,h);free(c);return o}
 function sharp(c){const n=Math.min(400,c.width,c.height),x=mk(n,n),g=x.getContext('2d',{willReadFrequently:true});g.drawImage(c,(c.width-n)/2+fp[0]*(c.width-n),(c.height-n)/2+fp[1]*(c.height-n),n,n,0,0,n,n);const a=gray(g,0,0,n,n,1);let s=0;for(let y=2;y<n-2;y+=2)for(let i=2;i<n-2;i+=2){const p=y*n+i,l=4*a.o[p]-a.o[p-2]-a.o[p+2]-a.o[p-2*n]-a.o[p+2*n];s+=l*l}return s/n/n}
-/* 仕上げ: 生の1枚に今の設定をかけて書き出す */
-function develop(c,w){const k=[kind,src,sw,sh,wo];kind='still';src=c;sw=c.width;sh=c.height;wo=w;fresh=true;
- const G=geo(),mx=Math.min(4096,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));let W=G.cw*sw,H=G.ch*sh;const z=Math.min(1,mx/Math.max(W,H));W=Math.round(W*z);H=Math.round(H*z);
- cv.width=W;cv.height=H;paint(W,H,[1,1],true);const b=jpg(cv,.96,S.fmt?'image/png':'image/jpeg');[kind,src,sw,sh,wo]=k;fresh=dirty=nf=true;return b.then(blob=>({blob,w:W,h:H}))}
+/* 仕上げ: 1024四方ずつ描いて貼り合わせる（大きな画面を一度に描くとiPhoneで真っ黒になるため） */
+const TS=1024,buf=new Uint8Array(TS*TS*4),tile=new ImageData(new Uint8ClampedArray(buf.buffer),TS,TS);
+async function draw(W,H,o={}){const out=mk(W,H),x=out.getContext('2d');if(!x)throw Error('canvas');const sd=Math.random()*300;
+ try{while(gl.getError());cv.width=cv.height=TS;for(let y=0;y<H;y+=TS)for(let u=0;u<W;u+=TS){if(gl.isContextLost())throw Error('gl-lost');paint(TS,TS,[1,1],true,{...o,sd,O:[u/W,y/H,TS/W,TS/H]});gl.readPixels(0,0,TS,TS,gl.RGBA,gl.UNSIGNED_BYTE,buf);const e=gl.getError();if(e)throw Error('gl-'+e);x.putImageData(tile,u,y)}
+  const t=mk(8,8),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(out,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let m=0;for(let i=0;i<256;i++)if(i%4!==3)m+=d[i];if(m<30&&mean>.03)throw Error('black');return out}
+ catch(e){free(out);throw e}}
 let grp=0;
-async function take(how,g=0){const w=wide();let c,done=how,own=true;
- if(kind==='video'){if(how==='photo')try{c=await photo()}catch(e){icOK=false;done='one'}
-  if(how==='stack')try{c=await stack(8)}catch(e){c=null;done='one'}if(!c)c=upright(src,sw,sh)}else{c=src;own=false;done='edit'}
- const score=g?sharp(c):0,set=Object.fromEntries(DEV.map(k=>[k,S[k]])),r=await develop(c,w);
- if(!r.blob)throw Error('blob');const orig=edit?.orig||(kind==='demo'?null:await jpg(c,.97));if(own)free(c);
- const p={id:Date.now()+Math.random(),blob:r.blob,orig,set,fp:[...fp],wo:w,w:r.w,h:r.h,look:LOOKS[S.look][0],how:done,score,g};await db('put',p);add(p);thumb()}
+async function take(how,g=0){const w=wide(),keepS=[kind,src,sw,sh,wo];let c=null,done=how,out=null,err;
+ try{if(kind==='video'){if(how==='photo')try{c=await photo()}catch(e){icOK=false;done='one'}
+   if(how==='stack'){memo('rc-risk',1);try{c=await stack(8)}catch(e){c=null;done='one'}memo('rc-risk',null)}}else done='edit';
+  if(c){kind='still';src=c;sw=c.width;sh=c.height;wo=w}
+  while(gl.getError());froz=false;fresh=true;load();froz=true;if(c)free(c);
+  const G=geo(),set=Object.fromEntries(DEV.map(k=>[k,S[k]]));let blob=null,lv=cap;
+  for(;lv<CAP.length&&!blob;lv++)try{const fw=G.cw*vw(),fh=G.ch*vh(),z=Math.min(1,Math.sqrt(CAP[lv]/(fw*fh)),4096/Math.max(fw,fh));out=await draw(Math.round(fw*z),Math.round(fh*z),{G});blob=await jpg(out,.96,S.fmt?'image/png':'image/jpeg');if(!blob||blob.size<500){blob=null;throw Error('encode')}}catch(e){err=e;free(out);out=null}
+  if(!blob)throw err||Error('blob');lv--;if(lv>cap){cap=lv;memo('rc-cap',cap)}
+  const W=out.width,H=out.height,score=g?sharp(out):0;free(out);out=null;
+  let orig=edit?.orig||null;if(!orig&&kind!=='demo')try{const z=Math.min(1,Math.sqrt(CAP[cap]/(vw()*vh())));out=await draw(Math.round(vw()*z),Math.round(vh()*z),{raw:true,G:{a:vw()/vh(),cw:1,ch:1}});orig=await jpg(out,.95)}catch(e){}
+  const p={id:Date.now()+Math.random(),blob,orig,set,fp:[...fp],wo:w,w:W,h:H,look:LOOKS[S.look][0],how:done,score,g};await db('put',p);add(p);thumb()}
+ finally{free(out);if(c)free(c);[kind,src,sw,sh,wo]=keepS;froz=false;fresh=dirty=nf=true}}
 function flash(){$('bl').style.transition='none';$('bl').style.opacity=1;setTimeout(()=>{$('bl').style.transition='';$('bl').style.opacity=0},70)}
 async function shoot(burst=false){if(busy||!src||!gl||(kind==='video'&&src.readyState<2))return;busy=true;$('sh').classList.add('w');
  try{if(burst&&kind==='video'){grp=Date.now();let n=0;$('cd').className='s';do{flash();$('cd').textContent=`連写 ${n+1}`;await take('one',grp);n++;await wait(30)}while(held&&n<12)}
   else{const h=plan();if(h==='stack'&&kind==='video')$('cd').className='s';else flash();await take(h);if(kind==='photo')hint('書き出しました。右端の写真から保存できます。',3500)}}
- catch(e){note('写真を作れませんでした。設定の「解像度」を軽快にして、もう一度お試しください。',false)}
+ catch(e){note(`写真を作れませんでした。アプリを完全に閉じて、開き直してみてください。（原因の記号: ${e?.message||e}／${sw}×${sh}）`,false)}
  $('cd').textContent='';$('cd').className='';$('sh').classList.remove('w');busy=false;fresh=dirty=nf=true}
 let tid=0,held=false,ht=0,bursted=false;
 function press(){if(tid){clearInterval(tid);tid=0;$('cd').textContent='';return}if(busy)return;let n=S.tm;if(!n)return shoot();$('cd').textContent=n;tid=setInterval(()=>{if(--n)$('cd').textContent=n;else{clearInterval(tid);tid=0;$('cd').textContent='';shoot()}},1000)}
@@ -325,7 +336,7 @@ const dbp=new Promise(r=>{try{const q=indexedDB.open('rollingcam',1);q.onupgrade
 const db=async(m,a)=>{const d=await dbp;if(!d)return null;return new Promise(r=>{try{const{url,...v}=a&&typeof a==='object'?a:{},q=d.transaction('p',m==='getAll'?'readonly':'readwrite').objectStore('p')[m](...(a===undefined?[]:[typeof a==='object'?v:a]));q.onsuccess=()=>r(q.result);q.onerror=()=>{if(m==='put')hint('端末の空きが足りず、写真を保管できません。早めに保存してください。');r(null)}}catch(e){r(null)}})};
 const add=p=>{p.url=URL.createObjectURL(p.blob);shots.unshift(p)};
 const thumb=()=>$('th').style.backgroundImage=shots[0]?`url(${shots[0].url})`:'';
-const best=p=>p.g&&p.score===Math.max(...shots.filter(s=>s.g===p.g).map(s=>s.score));
+const best=p=>p.g&&p===shots.filter(s=>s.g===p.g).reduce((a,b)=>b.score>a.score?b:a);
 function gal(){const p=shots[ci];arm=false;$('gd').textContent='削除';$('big').hidden=$('info').hidden=!p;$('em').hidden=!!p;$('gd').disabled=$('gs').disabled=$('ge').disabled=!p;
  if(p){$('big').src=p.url;const d=new Date(p.id);$('info').textContent=`${best(p)?'★ ':''}${p.look}　${p.w}×${p.h}　${{photo:'写真撮影',stack:'8枚合成',one:'1枚',edit:'仕上げ'}[p.how]||''}　${(p.blob.size/1048576).toFixed(1)}MB　${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
  $('rl').innerHTML=shots.map((s,i)=>`<button data-i="${i}" class="${i===ci?'on':''}" aria-label="${i+1}枚目" style="background-image:url(${s.url})">${best(s)?'<i>★</i>':''}</button>`).join('')}
@@ -370,7 +381,7 @@ async function level(ask){try{if(ask&&typeof DeviceMotionEvent!=='undefined'&&De
 if(S.lvl){level(false);addEventListener('click',()=>level(true),{once:true})}
 /* 設定 */
 const yn=v=>v?'オン':'オフ',cy=(k,n)=>()=>S[k]=(S[k]+1)%n,caps=()=>track?.getCapabilities?.()||{};
-const T=[['撮り方',()=>['自動','8枚合成','1枚ずつ'][S.mode],cy('mode',3),()=>S.mode],['解像度',()=>S.res?'軽快':'最高',()=>{S.res^=1;if(kind==='video')cam()},()=>S.res],['保存形式',()=>S.fmt?'PNG':'JPEG',cy('fmt',2),()=>S.fmt],['比率',()=>ASP[S.asp][0],cy('asp',4)],
+const T=[['撮り方',()=>['自動','8枚合成','1枚ずつ'][S.mode],cy('mode',3),()=>S.mode],['解像度',()=>S.res?'軽快':'最高',()=>{S.res^=1;cap=0;memo('rc-cap',null);if(kind==='video')cam()},()=>S.res],['保存形式',()=>S.fmt?'PNG':'JPEG',cy('fmt',2),()=>S.fmt],['比率',()=>ASP[S.asp][0],cy('asp',4)],
 ['タイマー',()=>S.tm?S.tm+'秒':'オフ',()=>S.tm={0:3,3:10,10:0}[S.tm]??0,()=>S.tm],['タップの働き',()=>['ぼかし位置','明るさ合わせ','白の基準'][S.tap],cy('tap',3),()=>S.tap],['構図ガイド',()=>['オフ','三分割','黄金比','対角線'][S.grid],cy('grid',4),()=>S.grid],
 ['水準器',()=>yn(S.lvl),async()=>{S.lvl^=1;if(S.lvl&&!await level(true))S.lvl=0;tiles();keep()},()=>S.lvl],['スコープ',()=>['オフ','RGBヒスト','波形'][S.scope],cy('scope',3),()=>S.scope],['ピント強調',()=>yn(S.peak),cy('peak',2),()=>S.peak],['白とび警告',()=>yn(S.zeb),cy('zeb',2),()=>S.zeb],['露出カラー',()=>yn(S.fc),cy('fc',2),()=>S.fc],['アドバイス',()=>yn(S.adv),cy('adv',2),()=>S.adv],
 ['カメラ',()=>kind==='video'?(front?'前面':'背面'):'起動',()=>{if(kind==='video')front=!front;$('se').hidden=true;cam()}],['ライト',()=>caps().torch?yn(torch):'使えません',async()=>{try{await track.applyConstraints({advanced:[{torch:!torch}]});torch=!torch}catch(e){}tiles()},()=>torch,()=>!caps().torch],
